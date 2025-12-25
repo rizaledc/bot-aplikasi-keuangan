@@ -1,0 +1,4 @@
+python-telegram-bot[job-queue]>=20.0  # Library utama bot dengan job queue
+python-dotenv                          # Untuk menyembunyikan Token API
+gspread                                # Google Spreadsheet integration
+google-auth                            # Google authentication
