@@ -1,5 +1,7 @@
 import os
 import logging
+import threading
+from http.server import HTTPServer, BaseHTTPRequestHandler
 from dotenv import load_dotenv
 from telegram.ext import (
     ApplicationBuilder, 
@@ -29,6 +31,23 @@ if not os.path.exists('database'):
     os.makedirs('database')
 db_manager.init_db()
 
+# === HEALTH CHECK SERVER untuk Koyeb ===
+class HealthCheckHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header('Content-type', 'text/plain')
+        self.end_headers()
+        self.wfile.write(b'Bot is running!')
+    
+    def log_message(self, format, *args):
+        pass  # Suppress logging
+
+def start_health_server():
+    port = int(os.getenv('PORT', 8000))
+    server = HTTPServer(('0.0.0.0', port), HealthCheckHandler)
+    print(f"Health check server running on port {port}")
+    server.serve_forever()
+
 # 4. Fungsi untuk memulai reminder secara otomatis saat user mengetik /start
 async def start_with_reminder(update, context):
     # Jalankan fungsi start dari bot_logic
@@ -53,6 +72,10 @@ async def start_with_reminder(update, context):
     )
 
 if __name__ == '__main__':
+    # Start health check server di background thread
+    health_thread = threading.Thread(target=start_health_server, daemon=True)
+    health_thread.start()
+    
     # Membangun aplikasi Telegram
     application = ApplicationBuilder().token(TOKEN).build()
     
